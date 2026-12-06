@@ -1,7 +1,4 @@
 # Datos
-
-Los archivos no se suben al repo. Descárgalos de la fuente oficial y colócalos en `data/raw/`.
-
 ## Volumen de crédito (Superintendencia de Bancos)
 
 1. Entra a <https://www.superbancos.gob.ec> → **Estadísticas** → portal estadístico → **Volumen de crédito**.
