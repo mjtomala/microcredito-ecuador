@@ -1,39 +1,62 @@
 # Fuentes de datos públicas y mapeo de columnas.
 #
-# Los archivos oficiales cambian de nombre de columna entre años
-# (tildes, mayúsculas, espacios). En vez de fijar un esquema, cada
-# columna canónica acepta una lista de alias. El pipeline normaliza
-# los encabezados (minúsculas, sin tildes, espacios -> "_") y toma
-# el primer alias que encuentre.
+# Los archivos oficiales pueden cambiar de nombre de columna entre años
+# (tildes, mayúsculas, espacios). Cada columna canónica acepta una lista
+# de alias. El pipeline normaliza los encabezados (minúsculas, sin tildes,
+# espacios -> "_") y toma el primer alias que encuentre.
 
 volumen_credito:
   descripcion: >
-    Reporte de volumen de crédito (desembolsos) de la Superintendencia
-    de Bancos del Ecuador. Bancos privados e instituciones públicas.
-  fuente: https://www.superbancos.gob.ec  # Portal estadístico > Volumen de crédito
-  patron_archivos: "volumen_credito*"     # en data/raw/, acepta .csv, .xlsx, .xls
+    Reporte de volumen de crédito de la Superintendencia de Bancos del Ecuador
+    (bancos privados e instituciones financieras públicas). Un archivo por año,
+    con una fila por mes x entidad x tipo de crédito x cantón x actividad.
+    No incluye cooperativas (SEPS).
+  fuente: https://www.superbancos.gob.ec/estadisticas/portalestudios/volumen-de-credito/
+  # Coincidencia sin distinguir mayúsculas ni tildes sobre el nombre del archivo.
+  # Se leen solo los archivos del primer nivel de data/raw/ (.xlsx, .xlsb, .xls, .csv, .zip).
+  patron_nombre: "volumen_de_credito"
+  # El encabezado real no está en la primera fila: se busca la fila que contenga estas columnas.
+  marcadores_encabezado: [fecha, entidad]
   columnas:
     fecha:
       requerida: true
-      alias: [fecha, fecha_corte, fecha_de_corte, periodo, mes_corte]
+      alias: [fecha, fecha_corte, fecha_de_corte, periodo]
+    subsistema:
+      requerida: false
+      alias: [subsistema]
     entidad:
       requerida: true
-      alias: [entidad, nombre_entidad, institucion, razon_social, nombre_institucion, banco]
+      alias: [entidad, nombre_entidad, institucion, razon_social]
     tipo_credito:
       requerida: true
-      alias: [tipo_credito, tipo_de_credito, segmento, segmento_credito, subsegmento]
-    monto:
-      requerida: true
-      alias: [monto_otorgado, monto, valor_operacion, monto_concedido, valor, monto_usd]
-    operaciones:
+      alias: [tipo_de_credito, tipo_credito, segmento]
+    tipo_operacion:
       requerida: false
-      alias: [numero_operaciones, num_operaciones, nro_operaciones, operaciones, numero_de_operaciones]
+      alias: [tipo_de_operacion, tipo_operacion]
+    estado_operacion:
+      requerida: false
+      alias: [estado_de_la_operacion, estado_operacion]
     provincia:
       requerida: false
-      alias: [provincia, nombre_provincia]
-    sector_economico:
+      alias: [provincia]
+    canton:
       requerida: false
-      alias: [sector_economico, actividad_economica, sector, actividad]
+      alias: [canton]
+    sector:
+      requerida: false
+      alias: [sector, sector_economico]
+    subsector:
+      requerida: false
+      alias: [subsector]
+    actividad:
+      requerida: false
+      alias: [actividad, actividad_economica]
+    operaciones:
+      requerida: false
+      alias: [numero_de_operaciones, numero_operaciones, num_operaciones, operaciones]
+    monto:
+      requerida: true
+      alias: [monto_otorgado, monto, valor_operacion, monto_concedido]
 
 # Fase 2 (ver README > Hoja de ruta)
 # morosidad:  boletines financieros mensuales de la SB (morosidad y cobertura por segmento)

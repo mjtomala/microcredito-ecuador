@@ -3,22 +3,24 @@
 El fixture solo sirve para probar el código: no representa el mercado real.
 """
 
+import io
 import shutil
+import zipfile
 from pathlib import Path
 
 import pandas as pd
 import pytest
 
 from microcredito_ec import metrics
-from microcredito_ec.ingest import mapear_columnas, normalizar_texto
+from microcredito_ec.ingest import leer_archivo, mapear_columnas, normalizar_texto
 from microcredito_ec.transform import _a_numero, construir
 
-FIXTURE = Path(__file__).parent / "fixtures" / "volumen_credito_sintetico.csv"
+FIXTURE = Path(__file__).parent / "fixtures" / "volumen_de_credito_sintetico.csv"
 
 
 def test_normalizar_texto():
     assert normalizar_texto(" Tipo de Crédito ") == "tipo_de_credito"
-    assert normalizar_texto("Número de Operaciones") == "numero_de_operaciones"
+    assert normalizar_texto("NÚMERO DE OPERACIONES") == "numero_de_operaciones"
 
 
 def test_mapear_columnas_falla_con_mensaje_util():
@@ -41,6 +43,21 @@ def test_a_numero(texto, esperado):
     assert _a_numero(pd.Series([texto])).iloc[0] == pytest.approx(esperado)
 
 
+def test_lee_excel_dentro_de_zip_con_titulo_encima(tmp_path):
+    """Imita el formato SB: título en las primeras filas y encabezado más abajo."""
+    buffer = io.BytesIO()
+    cuerpo = pd.DataFrame({"FECHA": ["2025-01-31"], "ENTIDAD": ["BANCO X"], "MONTO": [10]})
+    with pd.ExcelWriter(buffer, engine="openpyxl") as w:
+        pd.DataFrame([["SERIE MENSUAL"], ["(en dólares)"]]).to_excel(w, index=False, header=False)
+        cuerpo.to_excel(w, index=False, startrow=4)
+    zip_path = tmp_path / "Reporte volumen de crédito 2025.zip"
+    with zipfile.ZipFile(zip_path, "w") as z:
+        z.writestr("REPORTE 2025.xlsx", buffer.getvalue())
+    df = leer_archivo(zip_path, ["fecha", "entidad"])
+    assert list(df.columns) == ["FECHA", "ENTIDAD", "MONTO"]
+    assert df["ENTIDAD"].iloc[0] == "BANCO X"
+
+
 @pytest.fixture(scope="module")
 def db(tmp_path_factory):
     raw = tmp_path_factory.mktemp("raw")
@@ -48,7 +65,14 @@ def db(tmp_path_factory):
     return construir(raw_dir=raw, db_path=tmp_path_factory.mktemp("proc") / "test.duckdb")
 
 
-def test_pipeline_marca_microcredito(db):
+def test_excluye_contingentes(db):
+    total = metrics.resumen_anual_por_segmento(db)["monto"].sum()
+    crudo = pd.read_csv(FIXTURE, sep=";")
+    esperado = crudo.loc[crudo["TIPO DE OPERACION"] == "CREDITO", "MONTO OTORGADO"].sum()
+    assert total == pytest.approx(esperado)
+
+
+def test_participacion_en_rango(db):
     part = metrics.participacion_microcredito(db)
     assert len(part) == 24
     assert part["participacion_micro"].between(0, 1).all()
@@ -68,3 +92,9 @@ def test_interanual_solo_desde_segundo_anio(db):
     yoy = metrics.crecimiento_interanual(db)
     assert yoy.loc[yoy["periodo"].dt.year == 2024, "var_interanual"].isna().all()
     assert yoy.loc[yoy["periodo"].dt.year == 2025, "var_interanual"].notna().all()
+
+
+def test_reprogramacion_en_rango(db):
+    rep = metrics.reprogramacion_mensual(db)
+    assert rep["part_reprogramada"].between(0, 1).all()
+    assert metrics.ultimo_mes(db) == 12
