@@ -98,3 +98,25 @@ def test_reprogramacion_en_rango(db):
     rep = metrics.reprogramacion_mensual(db)
     assert rep["part_reprogramada"].between(0, 1).all()
     assert metrics.ultimo_mes(db) == 12
+
+
+def test_escenarios_consistentes():
+    """El escenario sin efecto reproduce la línea base y los choques ordenan B y C."""
+    from microcredito_ec import pronostico as p
+
+    idx = pd.date_range("2026-11-01", "2027-06-01", freq="MS")
+    base = pd.DataFrame({"base": 100.0, "inf": 90.0, "sup": 110.0}, index=idx)
+    entidades = pd.DataFrame(
+        {
+            "entidad": ["A", "B", "C"],
+            "cuota": [0.5, 0.3, 0.2],
+            "exposicion_costa": [0.4, 0.7, 0.1],
+        }
+    )
+    nac = p.escenarios_nacionales(base, entidades)
+    a, b, c = (e.nombre for e in p.ESCENARIOS)
+    assert nac[a].tolist() == pytest.approx(nac["base"].tolist())
+    assert nac.loc["2027-02-01", c] < nac.loc["2027-02-01", b] < nac.loc["2027-02-01", a]
+    # Febrero, pico del choque C: 100 * (1 - 0.17 * exposición ponderada)
+    expo = (entidades["cuota"] * entidades["exposicion_costa"]).sum()
+    assert nac.loc["2027-02-01", c] == pytest.approx(100 * (1 - 0.17 * expo))

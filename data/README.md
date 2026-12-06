@@ -4,7 +4,9 @@
 1. Entra a <https://www.superbancos.gob.ec/estadisticas/portalestudios/volumen-de-credito/>.
 2. En el explorador de archivos de la página abre **VOLUMEN DE CRÉDITO** → **Año 20XX**.
 3. Descarga el reporte de **diciembre** de cada año (trae enero–diciembre) y, para el año en curso,
-   el del mes más reciente. Ejemplos: `Reporte volumen de crédito DICIEMBRE 2024.zip`,
+   el del mes más reciente. Los años 2005–2020 están en la carpeta **Otros Años**
+   (`Volumen Año 2015.zip`, ...). El proyecto usa 2015 – 2026.
+   Ejemplos: `Volumen Año 2018.zip`, `Reporte volumen de crédito DICIEMBRE 2024.zip`,
    `REPORTE VOLUMEN DE CREDITO DICIEMBRE 2025.xlsb`, `Reporte Volumen de Crédito OCTUBRE 2026.zip`.
 4. Copia los archivos tal cual a `data/raw/` (no hace falta descomprimir los `.zip`).
 5. Ejecuta `make data`.
@@ -14,7 +16,9 @@ Usa **un solo archivo por año**: si pones dos reportes del mismo año, los mese
 
 ### Formato del reporte
 
-Una hoja, con títulos en las primeras filas y la tabla desde la fila 9. Una fila por
+Títulos en las primeras filas y la tabla más abajo (fila 6 hasta 2020, fila 9 desde 2021). El archivo
+de 2015 viene repartido en varias hojas; el pipeline las lee todas. Se acepta cualquier archivo cuyo
+nombre contenga "volumen". Una fila por
 mes × entidad × tipo de crédito × tipo y estado de operación × cantón × actividad.
 
 | Columna original | Canónica | Notas |

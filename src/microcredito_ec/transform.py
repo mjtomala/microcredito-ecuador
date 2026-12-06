@@ -2,12 +2,14 @@
 
 from __future__ import annotations
 
+import unicodedata
 from pathlib import Path
 
 import duckdb
 import pandas as pd
+import yaml
 
-from .ingest import ROOT, leer_fuente, normalizar_texto
+from .ingest import CONFIG_PATH, ROOT, leer_fuente, normalizar_texto
 
 PROCESSED_DIR = ROOT / "data" / "processed"
 DB_PATH = PROCESSED_DIR / "microcredito.duckdb"
@@ -30,6 +32,10 @@ def _a_numero(serie: pd.Series) -> pd.Series:
     )
     texto = texto.where(coma_decimal, texto.str.replace(",", "", regex=False))
     return pd.to_numeric(texto, errors="coerce")
+
+
+def _sin_tildes(texto: str) -> str:
+    return unicodedata.normalize("NFKD", texto).encode("ascii", "ignore").decode()
 
 
 def _segmento(tipo_credito: pd.Series) -> pd.Series:
@@ -57,6 +63,19 @@ def limpiar_volumen_credito(df: pd.DataFrame) -> pd.DataFrame:
     for col in COLUMNAS_TEXTO:
         if col in df:
             df[col] = df[col].astype("string").str.strip().str.upper()
+    with open(CONFIG_PATH, encoding="utf-8") as f:
+        config = yaml.safe_load(f)
+    if "entidad" in df:
+        df["entidad"] = df["entidad"].replace(config.get("entidades", {}))
+    if "provincia" in df:
+        # Años antiguos usan "DEL GUAYAS", "DE PICHINCHA" y a veces tildes; se unifican.
+        df["provincia"] = (
+            df["provincia"]
+            .map(_sin_tildes, na_action="ignore")
+            .str.replace(r"^(DEL|DE)\s+", "", regex=True)
+            .replace(config.get("provincias", {}))
+        )
+        df["es_costa"] = df["provincia"].isin(config.get("costa", []))
 
     df["segmento"] = _segmento(df["tipo_credito"])
     df["es_microcredito"] = df["segmento"].eq("MICROCREDITO")

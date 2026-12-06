@@ -8,16 +8,29 @@ Análisis abierto y reproducible del mercado de microcrédito y crédito PyME en
 
 El microcrédito financia a los negocios más pequeños del país y es, a la vez, uno de los segmentos con más riesgo. Los datos oficiales están publicados, pero en archivos anuales pesados y con formatos distintos (`.zip`, `.xlsx`, `.xlsb`). Este repo los junta en un pipeline reproducible y responde preguntas de negocio concretas.
 
-## Hallazgos principales (ene 2023 – oct 2026)
+## Hallazgos principales
 
 > Microcrédito **bancario**: bancos privados e instituciones financieras públicas. No incluye cooperativas.
 
 - **Poco dinero, muchos clientes.** El microcrédito es ~8 % del monto que desembolsa la banca, pero ~30 % de las operaciones.
 - **2026 crece en dinero, no en clientes.** El monto de ene–oct sube ~13 % frente a 2025 con el mismo número de operaciones; desde junio las operaciones caen mes a mes frente al año anterior (−10 % en octubre). El ticket promedio pasó de ~USD 4.700 a ~USD 5.300.
 - **Mercado muy concentrado.** Una entidad coloca cerca de la mitad y las cuatro primeras más del 80 %. HHI > 2.500 en todo el periodo.
+- **Concentración en aumento.** El HHI pasó de ~2.200 (2015-16) a ~3.000 desde 2020.
 - **El estrés tocó techo en 2024.** Las operaciones reestructuradas o refinanciadas llegaron a ~12 % del microcrédito desembolsado en octubre de 2024 (alivios de la JPRF y crisis energética) y hoy están entre 2 % y 4 %.
 
 El detalle, los gráficos y las limitaciones están en [`notebooks/01_mercado_microcredito.ipynb`](notebooks/01_mercado_microcredito.ipynb).
+
+## Pronóstico: El Niño 2026-27
+
+[`notebooks/02_pronostico_nino.ipynb`](notebooks/02_pronostico_nino.ipynb) estima cuánto microcrédito se colocará entre noviembre 2026 y junio 2027 con la serie 2015–2026, a nivel nacional y por entidad.
+
+- **Línea base: ~USD 2.250 millones** (intervalo de 80 %: 1.960–2.590 M). Enero–junio 2027 queda plano frente a 2026.
+- **El Niño restaría entre 0 % y ~3 %** según el escenario, menos que la incertidumbre propia del pronóstico. En episodios anteriores (2015-16, 2017, 2023) la banca privada no colocó menos en la Costa; el único choque fuerte fue el terremoto de 2016 (−17 %), usado como referencia del escenario extraordinario.
+- **Las entidades más expuestas a la Costa** (dos tercios o más de su microcrédito allí) sufrirían el doble del impacto promedio.
+
+**Dashboard interactivo:** [`docs/index.html`](docs/index.html) — serie, tendencia, estacionalidad y pronóstico por banco. Para publicarlo, activa GitHub Pages en *Settings → Pages* con la carpeta `/docs`.
+
+Método: SARIMA con backtests (MAPE ~6 %), regresión de episodios Costa vs. resto del país y escenarios con el calendario de lluvias del ERFEN. Ver `src/microcredito_ec/pronostico.py`.
 
 ## Indicadores
 
@@ -42,11 +55,13 @@ Todas las comparaciones anuales cortan cada año en el mismo mes (`hasta_mes`) p
 │   ├── raw/                 # archivos oficiales descargados (no se versionan)
 │   └── processed/           # DuckDB + Parquet generados
 ├── notebooks/
-│   └── 01_mercado_microcredito.ipynb
+│   ├── 01_mercado_microcredito.ipynb
+│   └── 02_pronostico_nino.ipynb
 ├── src/microcredito_ec/
 │   ├── ingest.py            # lectura y normalización de encabezados
 │   ├── transform.py         # limpieza de tipos y carga a DuckDB
-│   └── metrics.py           # indicadores en SQL
+│   ├── metrics.py           # indicadores en SQL
+│   └── pronostico.py        # línea base SARIMA y escenarios de El Niño
 └── tests/                   # tests con datos sintéticos
 ```
 
@@ -71,7 +86,8 @@ Sin `make` (Windows): `pip install -e ".[dev]"` y `python -m microcredito_ec.tra
 
 - **Lectura directa de los archivos oficiales.** Abre `.zip`, `.xlsx` y `.xlsb` sin descomprimir a disco y ubica sola la fila de encabezado (los reportes traen títulos encima de la tabla).
 - **Mapeo de columnas por alias.** Los archivos oficiales cambian de encabezados entre años. En vez de romperse, el pipeline normaliza nombres y busca alias definidos en `config/sources.yaml`. Si aparece una columna nueva, se agrega una línea al YAML, no se toca el código.
-- **DuckDB + SQL** para los indicadores: ~880 mil filas se procesan en segundos en una laptop, sin servidor.
+- **DuckDB + SQL** para los indicadores: 2,7 millones de filas (2015–2026) en una laptop, sin servidor.
+- **Nombres armonizados.** Entidades que cambiaron de nombre (p. ej. BNF → BanEcuador) y provincias escritas distinto entre años se unifican en `config/sources.yaml`.
 - **Solo desembolsos.** Los indicadores parten de la vista `credito`, que excluye contingentes y factoring.
 - **Los datos no se versionan.** Se descargan de la fuente oficial; el repo guarda solo el código y las instrucciones.
 - **Tests con datos sintéticos** (entidades ficticias) para validar el pipeline en CI sin depender de descargas.
@@ -79,6 +95,7 @@ Sin `make` (Windows): `pip install -e ".[dev]"` y `python -m microcredito_ec.tra
 ## Hoja de ruta
 
 - [x] Fase 1 — Volumen de crédito: participación, concentración, crecimiento, ticket, reprogramación
+- [x] Pronóstico de colocación con escenarios de El Niño 2026-27
 - [ ] Fase 2 — Morosidad y cobertura por segmento (boletines financieros SB)
 - [ ] Fase 3 — Cruce con ENEMDU (INEC): informalidad y cuenta propia por provincia
 - [ ] Fase 4 — Dashboard público en GitHub Pages

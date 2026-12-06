@@ -12,9 +12,10 @@ volumen_credito:
     con una fila por mes x entidad x tipo de crédito x cantón x actividad.
     No incluye cooperativas (SEPS).
   fuente: https://www.superbancos.gob.ec/estadisticas/portalestudios/volumen-de-credito/
-  # Coincidencia sin distinguir mayúsculas ni tildes sobre el nombre del archivo.
+  # Coincidencia sin distinguir mayúsculas ni tildes sobre el nombre del archivo
+  # ("Volumen Año 2015.zip", "Reporte volumen de crédito DICIEMBRE 2024.zip", ...).
   # Se leen solo los archivos del primer nivel de data/raw/ (.xlsx, .xlsb, .xls, .csv, .zip).
-  patron_nombre: "volumen_de_credito"
+  patron_nombre: "volumen"
   # El encabezado real no está en la primera fila: se busca la fila que contenga estas columnas.
   marcadores_encabezado: [fecha, entidad]
   columnas:
@@ -61,3 +62,22 @@ volumen_credito:
 # Fase 2 (ver README > Hoja de ruta)
 # morosidad:  boletines financieros mensuales de la SB (morosidad y cobertura por segmento)
 # enemdu:     microdatos INEC — informalidad y trabajadores por cuenta propia por provincia
+
+# Nombres de entidades que cambiaron entre años (alias -> nombre canónico).
+# Se aplican después de pasar a mayúsculas.
+entidades:
+  "BANECUADOR B.P.": "BANECUADOR B. P."
+  "BANCO NACIONAL DE FOMENTO": "BANECUADOR B. P."        # BanEcuador sucedió al BNF (2016)
+  "BP VISIONFUND": "BP VISIONFUND ECUADOR S.A."
+  "SF VISIONFUND": "BP VISIONFUND ECUADOR S.A."           # sociedad financiera convertida en banco
+  "BP FINCA": "BP FINCA S.A."
+  "BP BANCODESARROLLO": "BP BANCO  DESARROLLO DE LOS PUEBLOS  S.A., CODESARROLLO"
+
+# Provincias: variantes de escritura entre años (después de quitar tildes y prefijos DE/DEL).
+provincias:
+  "MORONA": "MORONA SANTIAGO"
+  "ZAMORA": "ZAMORA CHINCHIPE"
+  "RIOS": "LOS RIOS"
+
+# Provincias de la región Costa (Litoral), la más expuesta a El Niño.
+costa: [ESMERALDAS, MANABI, SANTA ELENA, GUAYAS, LOS RIOS, EL ORO, SANTO DOMINGO DE LOS TSACHILAS]

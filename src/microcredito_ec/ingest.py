@@ -79,13 +79,21 @@ def _leer_tabla(fuente, nombre: str, marcadores: list[str]) -> pd.DataFrame:
 
     if isinstance(fuente, (bytes, bytearray)):
         fuente = io.BytesIO(fuente)
-    preview = pd.read_excel(fuente, engine="calamine", header=None, nrows=30)
-    fila = _fila_encabezado(preview, marcadores) if marcadores else 0
-    if fila < 0:
+    # Algunos años vienen repartidos en varias hojas (límite de filas de Excel):
+    # se leen todas las hojas que contengan la tabla.
+    libro = pd.ExcelFile(fuente, engine="calamine")
+    partes = []
+    for hoja in libro.sheet_names:
+        preview = libro.parse(hoja, header=None, nrows=30)
+        if preview.empty:
+            continue
+        fila = _fila_encabezado(preview, marcadores) if marcadores else 0
+        if fila < 0:
+            continue
+        partes.append(libro.parse(hoja, header=fila))
+    if not partes:
         raise ValueError(f"No encontré la fila de encabezado {marcadores} en {nombre}")
-    if hasattr(fuente, "seek"):
-        fuente.seek(0)
-    return pd.read_excel(fuente, engine="calamine", header=fila)
+    return pd.concat(partes, ignore_index=True)
 
 
 def leer_archivo(path: Path, marcadores: list[str] | None = None) -> pd.DataFrame:
