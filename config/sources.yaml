@@ -1,0 +1,40 @@
+# Fuentes de datos públicas y mapeo de columnas.
+#
+# Los archivos oficiales cambian de nombre de columna entre años
+# (tildes, mayúsculas, espacios). En vez de fijar un esquema, cada
+# columna canónica acepta una lista de alias. El pipeline normaliza
+# los encabezados (minúsculas, sin tildes, espacios -> "_") y toma
+# el primer alias que encuentre.
+
+volumen_credito:
+  descripcion: >
+    Reporte de volumen de crédito (desembolsos) de la Superintendencia
+    de Bancos del Ecuador. Bancos privados e instituciones públicas.
+  fuente: https://www.superbancos.gob.ec  # Portal estadístico > Volumen de crédito
+  patron_archivos: "volumen_credito*"     # en data/raw/, acepta .csv, .xlsx, .xls
+  columnas:
+    fecha:
+      requerida: true
+      alias: [fecha, fecha_corte, fecha_de_corte, periodo, mes_corte]
+    entidad:
+      requerida: true
+      alias: [entidad, nombre_entidad, institucion, razon_social, nombre_institucion, banco]
+    tipo_credito:
+      requerida: true
+      alias: [tipo_credito, tipo_de_credito, segmento, segmento_credito, subsegmento]
+    monto:
+      requerida: true
+      alias: [monto_otorgado, monto, valor_operacion, monto_concedido, valor, monto_usd]
+    operaciones:
+      requerida: false
+      alias: [numero_operaciones, num_operaciones, nro_operaciones, operaciones, numero_de_operaciones]
+    provincia:
+      requerida: false
+      alias: [provincia, nombre_provincia]
+    sector_economico:
+      requerida: false
+      alias: [sector_economico, actividad_economica, sector, actividad]
+
+# Fase 2 (ver README > Hoja de ruta)
+# morosidad:  boletines financieros mensuales de la SB (morosidad y cobertura por segmento)
+# enemdu:     microdatos INEC — informalidad y trabajadores por cuenta propia por provincia
