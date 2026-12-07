@@ -100,23 +100,26 @@ def test_reprogramacion_en_rango(db):
     assert metrics.ultimo_mes(db) == 12
 
 
-def test_escenarios_consistentes():
-    """El escenario sin efecto reproduce la línea base y los choques ordenan B y C."""
+def test_regresor_nino_solo_calentamiento():
+    """El regresor ignora el enfriamiento y promedia 3 meses."""
     from microcredito_ec import pronostico as p
 
-    idx = pd.date_range("2026-11-01", "2027-06-01", freq="MS")
-    base = pd.DataFrame({"base": 100.0, "inf": 90.0, "sup": 110.0}, index=idx)
-    entidades = pd.DataFrame(
-        {
-            "entidad": ["A", "B", "C"],
-            "cuota": [0.5, 0.3, 0.2],
-            "exposicion_costa": [0.4, 0.7, 0.1],
-        }
-    )
-    nac = p.escenarios_nacionales(base, entidades)
-    a, b, c = (e.nombre for e in p.ESCENARIOS)
-    assert nac[a].tolist() == pytest.approx(nac["base"].tolist())
-    assert nac.loc["2027-02-01", c] < nac.loc["2027-02-01", b] < nac.loc["2027-02-01", a]
-    # Febrero, pico del choque C: 100 * (1 - 0.17 * exposición ponderada)
-    expo = (entidades["cuota"] * entidades["exposicion_costa"]).sum()
-    assert nac.loc["2027-02-01", c] == pytest.approx(100 * (1 - 0.17 * expo))
+    anom = pd.Series([-1.0, 2.0, 4.0, 3.0], index=pd.date_range("2026-01-01", periods=4, freq="MS"))
+    x = p.regresor(anom)
+    assert pd.isna(x.iloc[1])
+    assert x.iloc[2] == pytest.approx((0 + 2 + 4) / 3)
+    assert x.iloc[3] == pytest.approx((2 + 4 + 3) / 3)
+
+
+def test_trayectorias_completas_y_ordenadas():
+    """Cada trayectoria cubre dic 2026 - jun 2027 y la persistente es la más caliente."""
+    from microcredito_ec import pronostico as p
+
+    for t in p.TRAYECTORIAS.values():
+        assert len(t["valores"]) == len(p.MESES_TRAYECTORIA)
+    tray = {k: sum(v["valores"]) for k, v in p.TRAYECTORIAS.items()}
+    assert tray["persistente"] > tray["central"] > tray["rapido"]
+    anom = p.anomalia_con_trayectoria("central")
+    assert anom.index.is_monotonic_increasing and not anom.index.duplicated().any()
+    assert anom["2027-02-01"] == p.TRAYECTORIAS["central"]["valores"][2]
+    assert (p.anomalia_con_trayectoria(None)["2026-12-01":] == 0).all()

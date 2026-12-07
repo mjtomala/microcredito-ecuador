@@ -22,15 +22,15 @@ El detalle, los gráficos y las limitaciones están en [`notebooks/01_mercado_mi
 
 ## Pronóstico: El Niño 2026-27
 
-[`notebooks/02_pronostico_nino.ipynb`](notebooks/02_pronostico_nino.ipynb) estima cuánto microcrédito se colocará entre noviembre 2026 y junio 2027 con la serie 2015–2026, a nivel nacional y por entidad.
+[`notebooks/02_pronostico_nino.ipynb`](notebooks/02_pronostico_nino.ipynb) mide El Niño con la **temperatura del mar** (anomalía Niño 1+2 de la NOAA, frente a Ecuador) y estima cuánto microcrédito se colocará entre noviembre 2026 y junio 2027, a nivel nacional y por entidad.
 
-- **Línea base: ~USD 2.250 millones** (intervalo de 80 %: 1.960–2.590 M). Enero–junio 2027 queda plano frente a 2026.
-- **El Niño restaría entre 0 % y ~3 %** según el escenario, menos que la incertidumbre propia del pronóstico. En episodios anteriores (2015-16, 2017, 2023) la banca privada no colocó menos en la Costa; el único choque fuerte fue el terremoto de 2016 (−17 %), usado como referencia del escenario extraordinario.
-- **Las entidades más expuestas a la Costa** (dos tercios o más de su microcrédito allí) sufrirían el doble del impacto promedio.
+- **Cada grado cuenta.** Cada +1 °C de calentamiento sostenido se asocia con 2–4 % menos microcrédito bancario. En agosto–octubre 2026, con el mar entre +3,5 y +4,7 °C, la colocación quedó 9–10 % por debajo de lo esperado sin El Niño.
+- **Pronóstico central (trayectoria ENFEN): ~USD 2.200 millones** (intervalo de 80 %: 1.930–2.540 M). Sin El Niño serían ~USD 2.430 M: el evento resta **USD 130–230 millones (−6 % a −9 %)**, y hasta ~290 M si el calentamiento persiste.
+- **Cae más la Sierra que la Costa.** La Costa sostiene su colocación; las entidades con más cartera en la Sierra pierden el doble (Banco de Loja −13 %) que las costeras (Banco Solidario −6 %).
 
-**Dashboard interactivo:** [`docs/index.html`](docs/index.html) — serie, tendencia, estacionalidad y pronóstico por banco. Para publicarlo, activa GitHub Pages en *Settings → Pages* con la carpeta `/docs`.
+**Dashboard interactivo:** [`docs/index.html`](docs/index.html): serie, tendencia, estacionalidad, temperatura del mar y pronóstico por banco. Para publicarlo, activa GitHub Pages en *Settings → Pages* con la carpeta `/docs`.
 
-Método: SARIMA con backtests (MAPE ~6 %), regresión de episodios Costa vs. resto del país y escenarios con el calendario de lluvias del ERFEN. Ver `src/microcredito_ec/pronostico.py`.
+Método: SARIMAX(1,1,1)(0,1,1)₁₂ con el índice Niño 1+2 como regresor, validado con el propio evento (entrenado hasta mayo 2026), regresión Costa vs. resto del país y trayectorias del índice según el ENFEN. Ver `src/microcredito_ec/pronostico.py`. Datos del índice en `data/external/`.
 
 ## Indicadores
 
@@ -95,15 +95,17 @@ Sin `make` (Windows): `pip install -e ".[dev]"` y `python -m microcredito_ec.tra
 ## Hoja de ruta
 
 - [x] Fase 1 — Volumen de crédito: participación, concentración, crecimiento, ticket, reprogramación
-- [x] Pronóstico de colocación con escenarios de El Niño 2026-27
+- [x] Pronóstico de colocación con El Niño 2026-27 medido por la temperatura del mar (NOAA Niño 1+2)
+- [x] Dashboard interactivo (GitHub Pages)
 - [ ] Fase 2 — Morosidad y cobertura por segmento (boletines financieros SB)
 - [ ] Fase 3 — Cruce con ENEMDU (INEC): informalidad y cuenta propia por provincia
-- [ ] Fase 4 — Dashboard público en GitHub Pages
 
 ## Fuentes
 
 - Superintendencia de Bancos del Ecuador — Volumen de crédito: <https://www.superbancos.gob.ec/estadisticas/portalestudios/volumen-de-credito/>
 - Junta de Política y Regulación Financiera — Resolución JPRF-F-2023-086 (segmentación de la cartera de crédito, vigente desde marzo de 2024)
+- NOAA Climate Prediction Center — anomalías de temperatura del mar (`sstoi.indices`): <https://www.cpc.ncep.noaa.gov/data/indices/sstoi.indices>
+- ENFEN — comunicados oficiales sobre El Niño costero: <https://enfen.imarpe.gob.pe/comunicados/>
 - INEC — ENEMDU: <https://www.ecuadorencifras.gob.ec/estadisticas-laborales-enemdu/>
 
 ## Autora
